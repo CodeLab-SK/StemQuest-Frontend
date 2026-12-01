@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Register</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="center">
+    <form class="card" id="form">
+      <h1 class="logo">STEMQUEST</h1>
+      <p class="tag">Naya account banao</p>
+      <input id="username" placeholder="Username" required>
+      <input id="email" type="email" placeholder="Email" required>
+      <input id="password" type="password" placeholder="Password (kam az kam 6)" required minlength="6">
+      <div class="error" id="error"></div>
+      <button class="btn" id="btn">Register</button>
+      <p class="switch">Pehle se account hai? <a href="/login.html">Login karo</a></p>
+    </form>
+  </div>
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn'), err = document.getElementById('error');
+      btn.disabled = true; err.textContent = '';
+      const r = await API.register(username.value.trim(), email.value.trim(), password.value);
+      btn.disabled = false;
+      if (r.ok) location.href = '/worlds.html';
+      else err.textContent = r.data.error || 'Register fail ho gaya';
+    });
+  </script>
+</body>
+</html> 

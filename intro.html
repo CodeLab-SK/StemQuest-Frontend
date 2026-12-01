@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Story</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { background: #02040b; overflow: hidden; }
+    .stars { position: fixed; inset: 0; opacity: .8;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+        radial-gradient(1px 1px at 70% 20%, #cfe8ff, transparent),
+        radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent),
+        radial-gradient(1px 1px at 85% 65%, #cfe8ff, transparent),
+        radial-gradient(1px 1px at 10% 70%, #fff, transparent);
+      background-size: 400px 400px; animation: drift 60s linear infinite; }
+    @keyframes drift { to { background-position: 400px 400px; } }
+    .stage { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 30px; text-align: center; }
+    #line { font-size: clamp(20px, 3vw, 34px); max-width: 900px; line-height: 1.6; min-height: 120px; opacity: 0; transition: opacity .6s; }
+    #line.show { opacity: 1; }
+    .skip { position: fixed; right: 20px; bottom: 20px; z-index: 20; }
+    #concept { display: none; max-width: 640px; text-align: left; }
+    #concept h2 { color: var(--accent); margin-top: 0; }
+    .formula { font-size: 22px; background: #080e20; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+
+    /* Video: koi control nahi, click nahi chalta */
+    #videoStage { position: fixed; inset: 0; background: #000; z-index: 10; display: none; }
+    #introVideo { width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+    #startBtn { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; padding: 14px 28px; }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <div id="videoStage">
+    <video id="introVideo" playsinline preload="auto"
+           disablepictureinpicture disableremoteplayback
+           controlslist="nodownload noplaybackrate noremoteplayback"></video>
+    <button class="btn" id="startBtn">Story shuru karo</button>
+  </div>
+
+  <div class="stage">
+    <div id="story"><p id="line"></p></div>
+    <div id="concept" class="card" style="max-width:640px"></div>
+  </div>
+  <button class="btn ghost skip" id="skip">Skip</button>
+
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    API.requireLogin();
+    const q = new URLSearchParams(location.search);
+    const world = q.get('world') || 'physics', level = q.get('level') || '1';
+    const key = world + '-' + level;
+    const gameUrl = `/game/index.html?world=${world}&level=${level}`;
+    const name = API.username() || 'Cadet';
+
+    // Kis level ka kaunsa video (file backend/public/media mein)
+    const VIDEOS = { 'physics-1': 'Physics intro.mp4' };
+
+    // Video na chale to ye text fallback chalega
+    const STORY = {
+      'physics-1': [
+        `Saal 2147. Tum ek young engineer cadet ho. Tumhara naam hai ${name}.`,
+        'Aether-7 ek research station hai, jo ek door ke moon par bani hui hai.',
+        'Ek meteor strike se poora power system tabah ho jata hai, aur baaki crew escape pods mein nikal jati hai.',
+        'Tum cryo-lab mein soye reh gaye the.',
+        'Station ka AI, NOVA, tumhe jagata hai. Reactor 10 sections ke baad hi restart ho sakta hai, aur har section ka darwaza sirf physics se khulega.',
+        'Aakhri section mein pata chalega ke reactor overload hone wala hai, aur escape pod sirf ek hi bachi hai.'
+      ],
+      'physics-2': [
+        `Level 1 ke cart jam ke baad, tum Aether-7 ke bade maglev hall mein aa gaye ho.`,
+        'NOVA: Meteor strike ne Deck 2 ki lift ko band kar diya hai. Power, transformer voltage, aur lift magnets repair karne honge.',
+        'Hall ke beech lift shaft hai. Entry ke peeche phansi cart purane raaste ko block kar rahi hai; ab sirf lift se upar ja sakte ho.'
+      ]
+    };
+
+    const CONCEPT = {
+      'physics-1': {
+        title: 'Force, Gravity aur Friction',
+        body: [
+          'Force (F): wo dhakka ya kheench jo kisi cheez ki speed badal deta hai. Unit: Newton (N).',
+          'Gravity: sayyare ki kheench. Har cheez mein acceleration g hoti hai (Earth par 9.8 m/s², Moon par 1.62 m/s²). Weight = mass x g.',
+          'Friction: wo force jo do sathahon ke beech harkat ko roakti hai. Chikni (frictionless) sath par grip nahi milti.'
+        ],
+        formulas: ['F = m × a', 'W = m × g', 'f = μ × N  (floor par N = m × g)', 'a = 2d / t²  (rest se chalne par)'],
+        example: 'Misal: Moon par 10 kg ke crate ka weight W = 10 × 1.62 = 16.2 N.'
+      },
+      'physics-2': {
+        title: 'Maglev Lift // Induction, Transformers aur Magnetic Force',
+        body: [
+          'Changing magnetic flux coil mein voltage induce karti hai. Flux Φ = B × A aur Faraday law emf = N × ΔΦ / Δt hai.',
+          'Ideal transformer mein primary aur secondary voltage ka ratio turns ke ratio ke barabar hota hai.',
+          'Lift ka magnet current-carrying conductor par force lagata hai. Lift tab uthti hai jab magnetic force load ke weight ko balance kare.'
+        ],
+        formulas: ['Φ = B × A', 'emf = N × ΔΦ / Δt', 'Vs / Vp = Ns / Np', 'F = B × I × L', 'W = m × g', 'Lift balance: B × I × L = m × g'],
+        example: 'Misal: 30 kg load ka weight 294 N hai. B = 2 T aur L = 5 m ho to balance current I = 294 / (2 × 5) = 29.4 A.'
+      }
+    };
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const skipBtn = document.getElementById('skip');
+    const video = document.getElementById('introVideo');
+    const videoStage = document.getElementById('videoStage');
+    const startBtn = document.getElementById('startBtn');
+    let done = false, skipText = false;
+
+    // ---------- Skip ----------
+    skipBtn.onclick = () => { skipText = true; endIntro(); };
+
+    function endIntro() {
+      if (done) return;
+      done = true;
+      video.pause();
+      videoStage.style.display = 'none';
+      showConcept();
+    }
+
+    // ---------- Video ----------
+    function startVideo(src) {
+      videoStage.style.display = 'block';
+      video.src = src;
+      video.addEventListener('contextmenu', e => e.preventDefault());
+      video.addEventListener('ended', endIntro);
+      video.addEventListener('error', () => {            // file nahi mili ya chali nahi
+        if (done) return;
+        videoStage.style.display = 'none';
+        playStory();
+      });
+
+      // Aage peeche (seek) karne se rokna
+      let last = 0;
+      video.addEventListener('timeupdate', () => { if (!video.seeking) last = video.currentTime; });
+      video.addEventListener('seeking', () => {
+        if (Math.abs(video.currentTime - last) > 0.5) video.currentTime = last;
+      });
+
+      // Browser kabhi awaaz ke saath autoplay rok deta hai; tab ek click maangenge
+      video.play().catch(() => { startBtn.style.display = 'block'; });
+      startBtn.onclick = () => { startBtn.style.display = 'none'; video.play(); };
+    }
+
+    // ---------- Text fallback ----------
+    async function playStory() {
+      const lines = STORY[key];
+      if (!lines) return endIntro();
+      const box = document.getElementById('line');
+      for (const l of lines) {
+        if (skipText || done) return;
+        box.classList.remove('show'); await sleep(300);
+        box.textContent = ''; box.classList.add('show');
+        for (let i = 1; i <= l.length && !skipText; i++) { box.textContent = l.slice(0, i); await sleep(30); }
+        if (!skipText) await sleep(1800);
+      }
+      endIntro();
+    }
+
+    // ---------- Concept card ----------
+    function showConcept() {
+      document.getElementById('story').style.display = 'none';
+      skipBtn.style.display = 'none';
+      const c = CONCEPT[key], box = document.getElementById('concept');
+      if (!c) { location.href = gameUrl; return; }
+      const h = document.createElement('h2'); h.textContent = c.title; box.appendChild(h);
+      c.body.forEach(t => { const p = document.createElement('p'); p.textContent = t; box.appendChild(p); });
+      c.formulas.forEach(t => { const d = document.createElement('div'); d.className = 'formula'; d.textContent = t; box.appendChild(d); });
+      const e = document.createElement('p'); e.textContent = c.example; box.appendChild(e);
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Samajh gaya, level start karo';
+      b.onclick = () => location.href = gameUrl; box.appendChild(b);
+      box.style.display = 'block';
+    }
+
+    // ---------- Shuru ----------
+    if (VIDEOS[key]) startVideo(VIDEOS[key]);
+    else if (STORY[key]) playStory();
+    else location.href = gameUrl;
+  </script>
+</body>
+</html>

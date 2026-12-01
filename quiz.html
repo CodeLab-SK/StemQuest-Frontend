@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Quiz</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .q { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .q label { display: block; padding: 8px 4px; cursor: pointer; }
+    .q input { width: auto; margin-right: 8px; }
+    .ok { border-color: #3ddc84; } .bad { border-color: var(--danger); }
+    .why { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap" style="max-width:760px">
+    <h1>Quiz</h1>
+    <p class="sub" id="sub">Is level se kya seekha?</p>
+    <div id="qs"></div>
+    <div class="error" id="err"></div>
+    <button class="btn" id="submit">Submit</button>
+    <div id="result"></div>
+  </div>
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    API.requireLogin();
+    const sid = new URLSearchParams(location.search).get('sid');
+    let data = null;
+
+    (async () => {
+      const r = await API.call('/quiz/' + sid);
+      if (!r.ok) { err.textContent = r.data.error || 'Quiz load nahi hua'; submit.style.display = 'none'; return; }
+      data = r.data;
+      data.questions.forEach((qq, i) => {
+        const d = document.createElement('div'); d.className = 'q'; d.id = 'q' + i;
+        const t = document.createElement('strong'); t.textContent = `${i + 1}. ${qq.q}`; d.appendChild(t);
+        qq.options.forEach((o, j) => {
+          const l = document.createElement('label');
+          const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'q' + i; inp.value = j;
+          l.append(inp, document.createTextNode(o)); d.appendChild(l);
+        });
+        qs.appendChild(d);
+      });
+    })();
+
+    submit.onclick = async () => {
+      const answers = data.questions.map((_, i) => {
+        const c = document.querySelector(`input[name=q${i}]:checked`);
+        return c ? Number(c.value) : null;
+      });
+      if (answers.includes(null)) { err.textContent = 'Sab sawalon ka jawab do'; return; }
+      err.textContent = ''; submit.disabled = true;
+      const r = await API.call('/quiz/submit', 'POST', { sessionId: sid, answers });
+      if (!r.ok) { err.textContent = r.data.error || 'Submit fail'; submit.disabled = false; return; }
+      const x = r.data;
+      x.review.forEach((rv, i) => {
+        const d = document.getElementById('q' + i);
+        d.classList.add(rv.ok ? 'ok' : 'bad');
+        const w = document.createElement('div'); w.className = 'why';
+        w.textContent = (rv.ok ? 'Sahi. ' : 'Galat. ') + rv.why; d.appendChild(w);
+      });
+      submit.style.display = 'none';
+      const box = document.getElementById('result');
+      const h = document.createElement('h2');
+      h.textContent = `${x.correct}/${x.total} sahi. ` + '\u2605'.repeat(x.stars) +
+        (x.passed ? ' Level complete!' : ' Dobara try karo (60% chahiye)');
+      const m = document.createElement('p'); m.className = 'sub';
+      m.textContent = `Mastery score: ${Math.round(x.mastery * 100)}%`;
+      const b = document.createElement('a'); b.className = 'btn'; b.style.display = 'block'; b.style.textAlign = 'center';
+      b.href = `/levels.html?world=${data.world}`; b.textContent = 'Levels par wapas';
+      box.append(h, m, b);
+    };
+  </script>
+</body>
+</html>

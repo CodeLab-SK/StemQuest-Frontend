@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Levels</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <a href="/worlds.html">&larr; Worlds</a>
+    <button class="btn ghost" onclick="API.logout()">Logout</button>
+  </div>
+  <div class="wrap">
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="grid" id="levels"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/worlds.js"></script>
+  <script>
+    API.requireLogin();
+    const id = new URLSearchParams(location.search).get('world') || 'physics';
+    const world = WORLDS.find(w => w.id === id) || WORLDS[0];
+    document.getElementById('title').textContent = world.name;
+    document.getElementById('title').style.color = world.color;
+    document.getElementById('sub').textContent = world.subtitle;
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    (async () => {
+      const r = await API.call('/progress');
+      const rows = (r.ok ? r.data : []).filter(p => p.world === world.id);
+      const box = document.getElementById('levels');
+
+      for (let n = 1; n <= 10; n++) {
+        const open = world.available.includes(n);
+        const rec = rows.find(p => p.level === n);
+        const d = document.createElement('div');
+        d.className = 'level' + (open ? '' : ' locked');
+        d.style.setProperty('--c', world.color);
+
+        const num = document.createElement('div'); num.className = 'n'; num.textContent = n;
+        const t = document.createElement('div'); t.className = 't'; t.textContent = world.titles[n - 1] || '';
+        const s = document.createElement('div'); s.className = 's';
+        if (!open) s.textContent = 'Coming soon';
+        else if (rec && rec.stars > 0) s.textContent = '\u2605'.repeat(rec.stars) + ' Completed';
+        else s.textContent = 'Play';
+        d.append(num, t, s);
+
+        d.onclick = () => {
+          if (!open) return toast('Ye level abhi Coming Soon hai.');
+         location.href = `/intro.html?world=${world.id}&level=${n}`;
+        };
+        box.appendChild(d);
+      }
+    })();
+  </script>
+</body>
+</html>

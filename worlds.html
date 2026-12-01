@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Worlds</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <strong style="letter-spacing:3px;color:var(--accent)">STEMQUEST</strong>
+    <button class="btn ghost" onclick="API.logout()">Logout</button>
+  </div>
+  <div class="wrap">
+    <h1 id="welcome"></h1>
+    <p class="sub">Ek world chuno</p>
+    <div class="grid" id="worlds"></div>
+  </div>
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/worlds.js"></script>
+  <script>
+    API.requireLogin();
+    document.getElementById('welcome').textContent = 'Welcome, ' + API.username() + '!';
+    const box = document.getElementById('worlds');
+    WORLDS.forEach(w => {
+      const d = document.createElement('div');
+      d.className = 'world';
+      d.style.setProperty('--c', w.color);
+      const h = document.createElement('h2'); h.textContent = w.name;
+      const p = document.createElement('p'); p.textContent = w.subtitle;
+      d.append(h, p);
+      d.onclick = () => location.href = '/levels.html?world=' + w.id;
+      box.appendChild(d);
+    });
+  </script>
+</body>
+</html>

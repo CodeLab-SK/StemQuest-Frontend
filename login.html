@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StemQuest | Login</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="center">
+    <form class="card" id="form">
+      <h1 class="logo">STEMQUEST</h1>
+      <p class="tag">Seekho, khelo, aage barho</p>
+      <input id="email" type="email" placeholder="Email" required>
+      <input id="password" type="password" placeholder="Password" required>
+      <div class="error" id="error"></div>
+      <button class="btn" id="btn">Login</button>
+      <p class="switch">Account nahi hai? <a href="/register.html">Register karo</a></p>
+    </form>
+  </div>
+  <script src="/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    if (API.token()) location.href = '/worlds.html';
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn'), err = document.getElementById('error');
+      btn.disabled = true; err.textContent = '';
+      const r = await API.login(email.value.trim(), password.value);
+      btn.disabled = false;
+      if (r.ok) location.href = '/worlds.html';
+      else err.textContent = r.data.error || 'Login fail ho gaya';
+    });
+  </script>
+</body>
+</html>
