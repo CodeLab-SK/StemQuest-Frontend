@@ -1,5 +1,5 @@
 const API = {
-  baseUrl: () => (window.STEMQUEST_API_URL || window.location.origin).replace(/\/+$/, ''),
+ baseUrl: () => window.STEMQUEST_API_URL.replace(/\/+$/, ''),
   token: () => localStorage.getItem('token'),
   username: () => localStorage.getItem('username') || '',
 
