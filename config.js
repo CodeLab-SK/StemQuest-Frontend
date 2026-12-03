@@ -1,1 +1,1 @@
-window.STEMQUEST_API_URL = 'https://stemquestbackend.vercel.app';
+window.STEMQUEST_API_URL = 'https://stem-quest-backend.vercel.app/';
